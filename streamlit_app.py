@@ -532,8 +532,14 @@ def lobby():
                 unsafe_allow_html=True)
     _, mid, _ = st.columns([1, 2, 1])
     with mid:
-        default = st.query_params.get("room") or "".join(random.choices(string.ascii_uppercase, k=4))
-        room = st.text_input("Room code", value=default, max_chars=12).strip().upper()
+        # Pick the suggested code ONCE per session. (Generating a new random default on
+        # every rerun made Streamlit treat the input as a new widget and reset the code.)
+        if "room_input" not in st.session_state:
+            st.session_state.room_input = (
+                st.query_params.get("room")
+                or "".join(random.choices(string.ascii_uppercase, k=4))
+            ).upper()
+        room = st.text_input("Room code", key="room_input", max_chars=12).strip().upper()
         c1, c2 = st.columns(2)
         size = c1.select_slider("Board size (new rooms)", options=[5, 7, 9, 11, 13], value=11)
         want = c2.radio("Play as", ["Any", "Red", "Blue"], horizontal=True)
@@ -558,8 +564,10 @@ else:
     room, token = st.session_state.room, st.session_state.token
     with st.sidebar:
         st.header(f"Room {room}")
-        st.write("Invite your opponent: open this app and enter the room code "
-                 f"**{room}** (or add `?room={room}` to the URL).")
+        st.write("Invite your opponent: open this app and type the room code "
+                 f"**{room}** (or add `?room={room}` to the app URL).")
+        st.caption("⚠️ Don't send your browser's full URL: it contains your private seat "
+                   "token (`token=…`), so the other person would take over your seat.")
         if st.button("🔄 New game (same room)", use_container_width=True):
             reset_game(room, token)
         if st.button("🚪 Leave room", use_container_width=True):
